@@ -80,11 +80,8 @@ int main(void) {
 	size_t i, j;
 	size_t solutions = 0;
 	ssize_t count;
-	struct perf_read_format perf_inst[2];
-	struct perf_read_format perf_cycles[2];
-	struct perf_event_attr attr;
-	int perf_fd[2];
 
+	perf_init();
 	perf_start();
 
 	for (j = 0; j < QUEENS; ++j) {
