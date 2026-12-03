@@ -5,16 +5,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
-#include <linux/perf_event.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-
-struct perf_read_format {
-	uint64_t value;
-	uint64_t time_enabled;
-};
+#include "../common/perf.h"
 
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof(x[0]))
 
@@ -93,31 +85,7 @@ int main(void) {
 	struct perf_event_attr attr;
 	int perf_fd[2];
 
-	memset(&attr, 0, sizeof(attr));
-	attr.type = PERF_TYPE_HARDWARE;
-	attr.config = PERF_COUNT_HW_CPU_CYCLES;
-	attr.size = PERF_ATTR_SIZE_VER5;
-	attr.read_format = PERF_FORMAT_TOTAL_TIME_ENABLED;
-	attr.exclude_kernel = 1;
-	attr.exclude_hv = 1;
-	attr.disabled = 0;
-	attr.inherit = 1;
-
-	perf_fd[0] = syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0);
-	if (perf_fd[0] < 0) {
-		printf("failed to create perf event for cpu cycles\n");
-		exit(1);
-	}
-
-	attr.config = PERF_COUNT_HW_INSTRUCTIONS;
-	perf_fd[1] = syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0);
-	if (perf_fd[1] < 0) {
-		printf("failed to create perf event for instructions\n");
-		exit(1);
-	}
-
-	read(perf_fd[0], &perf_cycles[0], sizeof(perf_cycles[0]));
-	read(perf_fd[1], &perf_inst[0], sizeof(perf_inst[0]));
+	perf_start();
 
 	for (j = 0; j < QUEENS; ++j) {
 		for (i = 0; i < QUEENS; ++i) {
@@ -128,10 +96,7 @@ int main(void) {
 		solutions += place(1);
 	}
 
-	read(perf_fd[0], &perf_cycles[1], sizeof(perf_cycles[1]));
-	read(perf_fd[1], &perf_inst[1], sizeof(perf_inst[1]));
-
+	perf_finish();
 	printf("found %zu solutions\n", solutions);
-	printf("cycles %zu, instructions %zu\n", perf_cycles[1].value - perf_cycles[0].value,
-		perf_inst[1].value - perf_inst[0].value);
+	perf_summary();
 }
